@@ -7,6 +7,7 @@ This experiment compares hard-label training with knowledge distillation (KD) fr
 | Path | Contents |
 | --- | --- |
 | `notebooks/COMP4132.ipynb` | End-to-end teacher preparation, student experiments, diagnostic, evaluation and export |
+| `scripts/study2_stabilization.py` | V1 frozen-weight BN and signal diagnostics and Study 2 five-seed confirmatory stabilization pipeline |
 | `requirement.txt` | Pinned Python dependencies and wheel setup notes |
 | `reports/` | Machine-readable experiment summary and rendered report tables |
 | `figures/` | Figures from the completed run |
@@ -203,7 +204,94 @@ Accuracy is shown in percent. Paired KD gain is KD minus Hard for the same CNN a
 | 2 | 2.60 | 11.30 | -8.70 |
 | Mean ± sample SD |  |  | -3.83 ± 4.52 |
 
+## Study 2: Confirmatory Stabilization and Causal Diagnostics
+
+### Protocol and provenance
+
+V1 test results motivated the frozen Study 2 stabilization protocol; teacher hyperparameters (`ResNet: T=2, alpha=0.25`; `CLIP: T=4, alpha=0.25`) were not re-tuned, V1 artifacts remain untouched, and Study 2 was evaluated on the official 10,000-image test set in a single confirmatory pass.
+
+Study 2 uses `CosineAnnealingLR(T_max=20, eta_min=1e-5)` and `drop_last=True` for 5 paired seeds (0, 1, 2, 3, 4). Each epoch processes 78 ? 128 = 9,984 images for 1,560 updates over 20 epochs. The targeted Skip ablation `skip_zero_init` initializes `block.4.weight` to zero with 0 extra parameters and 0 extra MACs.
+
+- Study 2 Protocol SHA-256 `cb58709953b6b2ce96ce4d76ee88611faaa5ba89c1fa7b0c8725df563e3433b9`
+- V1 Diagnostics SHA-256 `2f1bfef0f513ceb1e519d9c824fc8880360a4111ff488c5d5b627b58004ed5ee`
+
+### Reproduction in PowerShell
+
+```powershell
+conda activate py3
+python scripts/study2_stabilization.py --phase diagnose --device cuda
+python scripts/study2_stabilization.py --phase train-val --device cuda
+python scripts/study2_stabilization.py --phase final-test --device cuda
+```
+
+Use `--device cpu` as a fallback. Stage checkpoints are cached outside the repository under `~/.cache/comp4132/run_cache/study2/`. To recreate them cleanly, clear that directory or point `AML_CACHE_DIR` to a fresh location.
+
+### V1 vs Study 2 official test comparison
+
+Epoch 20 results show mean ? sample SD [95% t-CI] for V1 (n=3, df=2) and Study 2 (n=5, df=4). KD gains compare each teacher with Hard within seed. Interactions subtract the paired Plain gain.
+
+### Test accuracy (%)
+
+| Architecture | Supervision | V1 | Study 2 |
+| --- | --- | --- | --- |
+| Plain | Hard | 66.26 ± 4.53 [54.99, 77.52] | 70.09 ± 0.21 [69.83, 70.35] |
+| Plain | ResNet | 68.66 ± 0.73 [66.83, 70.48] | 70.55 ± 0.38 [70.08, 71.03] |
+| Plain | CLIP | 67.43 ± 0.62 [65.89, 68.97] | 69.96 ± 0.42 [69.44, 70.48] |
+| Skip | Hard | 63.29 ± 1.21 [60.28, 66.30] | 69.27 ± 0.13 [69.11, 69.43] |
+| Skip | ResNet | 65.01 ± 3.51 [56.29, 73.73] | 69.60 ± 0.29 [69.24, 69.95] |
+| Skip | CLIP | 65.45 ± 1.55 [61.60, 69.30] | 69.15 ± 0.37 [68.70, 69.61] |
+| Zero-init | Hard | — | 67.11 ± 0.16 [66.92, 67.31] |
+| Zero-init | ResNet | — | 67.29 ± 0.32 [66.88, 67.69] |
+| Zero-init | CLIP | — | 66.89 ± 0.54 [66.22, 67.55] |
+
+### KD gains (pp)
+
+| Architecture | Supervision | V1 | Study 2 |
+| --- | --- | --- | --- |
+| Plain | ResNet | 2.40 ± 3.91 [-7.32, 12.12] | 0.46 ± 0.21 [0.20, 0.73] |
+| Plain | CLIP | 1.17 ± 4.59 [-10.23, 12.57] | -0.13 ± 0.41 [-0.64, 0.38] |
+| Skip | ResNet | 1.72 ± 4.70 [-9.96, 13.40] | 0.33 ± 0.34 [-0.10, 0.75] |
+| Skip | CLIP | 2.16 ± 2.44 [-3.89, 8.21] | -0.12 ± 0.33 [-0.53, 0.29] |
+| Zero-init | ResNet | — | 0.17 ± 0.25 [-0.13, 0.48] |
+| Zero-init | CLIP | — | -0.23 ± 0.47 [-0.81, 0.36] |
+
+### Architecture gain minus Plain gain (pp)
+
+| Architecture | Supervision | V1 | Study 2 |
+| --- | --- | --- | --- |
+| Skip | ResNet | -0.68 ± 8.61 [-22.07, 20.71] | -0.14 ± 0.46 [-0.71, 0.44] |
+| Skip | CLIP | 0.99 ± 6.80 [-15.92, 17.89] | 0.01 ± 0.34 [-0.41, 0.44] |
+| Zero-init | ResNet | — | -0.29 ± 0.22 [-0.56, -0.02] |
+| Zero-init | CLIP | — | -0.10 ± 0.38 [-0.57, 0.37] |
+
+V1 SDs are uncertain with n=3, so SD ratios are descriptive. Both Study 2 Skip ? Plain 95% CIs exclude interactions outside ?0.75 pp. Only supervised ResNet-18 yields a reliable positive gain on Plain CNN (+0.46 pp [0.20, 0.73]). The Zero-init interactions are exploratory.
+
+### Causal diagnostics
+
+**V1 frozen-weight BN recalibration** used 5,000 validation images and zero weight updates. Plain Hard improved from 66.39 ? 4.32% to 69.38 ? 1.37% (seed 0 +7.18 pp). Skip Hard improved from 63.55 ? 1.57% to 68.41 ? 0.61%. Interaction SD fell from 8.57 to 1.51 pp for ResNet and from 7.08 to 0.77 pp for CLIP. These results implicate BN running-stat drift as the dominant driver of V1 instability. Cosine annealing plausibly accounts for the remaining stabilization in Study 2.
+
+**Study 2 branch signals and final residual BN |?|** cover 15 runs per architecture. Signal ranges span supervision means. The final `block.4.weight` columns show mean absolute scale ? sample SD and signed mean.
+
+| Architecture | RMS ratio | ReLU zeros | Final \|?\| | Signed mean |
+| --- | --- | --- | --- | --- |
+| Plain | 1.030?1.036 (Hard 1.036) | 51.8?52.6% | 0.995 ? 0.002 | +0.995 |
+| Skip | 1.202?1.208 | 34.0?34.6% | 1.075 ? 0.004 | +1.075 |
+| Zero-init Skip | 0.350?0.353 | 15.5?16.4% | 0.287 ? 0.006 | -0.017 |
+
+Zero-init lowered Hard test accuracy to 67.11%, leaving the signal-mismatch hypothesis unsupported. The small final |?| (0.287), low RMS ratio (0.35) and low Hard ReLU zeros (15.5%) are *consistent with* suppressed residual-branch growth over 1,560 AdamW updates. Teacher?student agreement in the report tables is confounded with student accuracy.
+
+### Study 2 outputs
+
+- `figures/study2_v1_causal_diagnostics.png`
+- `figures/study2_variance_comparison.png`
+- `figures/study2_learning_curves_and_fidelity.png`
+- `reports/study2_report_tables.md`
+- `reports/study2_summary.json`
+- `reports/study2_v1_diagnostics.json`
+
 ## Reproducing one main comparison on CPU
+
+CPU and GPU floating-point runs can differ bit-for-bit, so expect validation accuracies within ?1.0 pp of the recorded GPU/CPU reference and require exact matches for `updates == 1580`, `initial_state_sha256` and `consumed_image_order_sha256`.
 
 A teammate who did not set up the GPU run can independently replay **Plain CNN, Seed 0**, comparing Hard only with Hard + CLIP KD (`T=4`, `alpha=0.25`) on common validation.
 
@@ -249,6 +337,7 @@ The built-in `AML_CPU_REPLAY=1` option requires `AML_MODE=full` and `AML_FINAL_T
 Include these paths at the archive root:
 
 - [ ] `notebooks/COMP4132.ipynb`
+- [ ] `scripts/study2_stabilization.py`
 - [ ] `README.md`
 - [ ] `requirement.txt`
 - [ ] `reports/`
@@ -261,4 +350,5 @@ Check that the archive excludes:
 - [ ] Public checkpoints and generated model weights (`.pt` and `.pth`)
 - [ ] `.cache/`, stage caches, `__pycache__/` and Jupyter checkpoints
 - [ ] `.git/`
+- [ ] `COMP4132_Coursework.pdf` (course handout)
 - [ ] `12.11.md` (internal meeting memo)
