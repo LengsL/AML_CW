@@ -58,7 +58,7 @@ with detached $z_t$ (verified analytically to `1e-12`). Each teacher's single $(
 
 ### 3.1 Task 1: Teachers and Score Scales
 
-Table 1 and Figure 1 show both teachers on training-side splits. Zero-shot CLIP exceeds ResNet-18 on common validation (`89.66%` vs `87.06%`). ResNet-18 scores `+1.42 pp` higher on the student split (`88.48%`) due to fitting on the `45k` pool, whereas zero-shot CLIP differs by only `+0.12 pp` (`89.78%`). Logit scales diverge sharply: ResNet-18 is zero-centred with wider per-image spread (`mean -1.717`, `row SD 3.927`), while CLIP is positively shifted (`+21.133`, `row SD 2.323`) with higher entropy at every temperature. Equal-budget tuning adapts each scale cleanly, though unequal temperatures ($T=2$ vs $T=4$) restrict direct cross-teacher attribution.
+Table 1 and Figure 1 show both teachers on training-side splits. Zero-shot CLIP exceeds ResNet-18 on common validation (`89.66%` vs `87.06%`). ResNet-18 scores `+1.42 pp` higher on the student split (`88.48%`) due to fitting on the `45k` pool, whereas zero-shot CLIP differs by only `+0.12 pp` (`89.78%`). Logit scales diverge sharply: because softmax is shift-invariant, the constant offset between ResNet-18 (`mean -1.717`) and CLIP (`+21.133`) cancels out, whereas ResNet-18's wider per-image spread (`row SD 3.927`, `margin 3.920`) vs CLIP (`row SD 2.323`, `margin 3.417`) leaves CLIP with higher target entropy at every temperature. Equal-budget tuning adapts each scale cleanly, though unequal temperatures ($T=2$ vs $T=4$) restrict direct cross-teacher attribution.
 
 | Teacher | Val (5k) | Student (10k) | Mean | Overall SD | Row SD | Top1–2 Margin | Entropy $T=1\to8$ | $(T^*, \alpha^*)$ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |

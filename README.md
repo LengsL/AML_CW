@@ -325,12 +325,16 @@ A teammate who did not set up the GPU run can independently replay **Plain CNN, 
 
 The built-in `AML_CPU_REPLAY=1` option requires `AML_MODE=full` and `AML_FINAL_TEST=1`. It runs after official test evaluation and checks both hashes against the corresponding main runs. Use the validation-only procedure above for independent verification without opening the official test split.
 
+**Independent CPU verification (2026-12-26)**
+
+A teammate who did not configure the GPU run independently followed the validation-only procedure above on a CPU-only machine: AMD Ryzen 7 5800H (8 cores / 16 threads), `AML_NUM_THREADS=4`, Windows 11, 16 GB RAM, Python 3.11.18, `torch 2.14.1+cpu` and `torchvision 0.29.1+cpu`. Teacher targets were rebuilt from scratch on CPU (`Teacher preparation: 5,483.80 seconds`), reproducing the published Task 1 accuracies exactly: ResNet-18 **87.06%** (4,353/5,000, selected weight decay `0.01`; student split 88.48%) and CLIP **89.66%** (4,483/5,000; student split 89.78%). On the 5,000-image common validation split, Plain CNN Seed 0 reached **63.10%** (Hard) and **68.28%** (CLIP), a paired gain of **+5.18 pp**, with **1,580 updates** per run (~10 min on 4 CPU threads excluding teacher preparation). Both the initialization SHA-256 (`bcbef82b...beb93d`) and consumed minibatch-order SHA-256 (`cb947f2d...f01d8`) matched identically across the pair and against the recorded GPU main runs. Both single-run accuracies lie within the ±1.0 pp tolerance of the recorded CPU reference (+0.88 pp on Hard, +0.14 pp on CLIP), consistent with cross-CPU floating-point ordering, CPU-rebuilt teacher logits, and V1 unstabilized endpoint sensitivity.
+
 **Teammate verification sign-off**
 
-- [ ] Name and date
-- [ ] Machine, CPU model and thread count
-- [ ] Observed Hard and CLIP validation accuracies and paired gain
-- [ ] Update counts, initialization SHA-256 and consumed minibatch-order SHA-256 match between the paired runs
+- [x] Yang Zihang (20905819), 2026-12-26
+- [x] AMD Ryzen 7 5800H (8 cores / 16 threads), `AML_NUM_THREADS=4`, Windows 11, 16 GB RAM; Python 3.11.18, `torch 2.14.1+cpu`, `torchvision 0.29.1+cpu` (CPU-only)
+- [x] Hard **63.10%**, CLIP **68.28%**; paired gain **+5.18 pp** (5,000-image common validation; teacher targets rebuilt on CPU; within ±1.0 pp of the 62.22% / 68.14% CPU reference)
+- [x] Both runs: **1,580 updates**; initialization SHA-256 `bcbef82b08841d4a44a7a3860618a9cf63bb9315149744f49a2de39666beb93d` and consumed minibatch-order SHA-256 `cb947f2d4b9ecb4f9d2a62d9cf520d6013166c11fcddf14c959cf973c41f01d8` match identically across the pair and against the recorded main runs
 
 ## Submission packaging checklist (`<GroupID>.zip`)
 
