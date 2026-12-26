@@ -18,12 +18,12 @@ class Study2ReadmeTests(unittest.TestCase):
     def test_results(self):
         section = self.readme.split("## Study 2:")[1].split("## Reproducing")[0]
         for value in ("70.09", "70.55", "69.27", "67.11", "-0.14", "0.01",
-                      "BN recalibration", "0.287 ? 0.006"):
+                      "BN recalibration", "0.287 ± 0.006"):
             self.assertIn(value, section)
 
     def test_replay_and_packaging(self):
         replay, checklist = self.readme.split("## Reproducing one main comparison on CPU")[1].split("## Submission packaging checklist")
-        self.assertIn("?1.0 pp", replay)
+        self.assertIn("±1.0 pp", replay)
         self.assertIn("- [ ] `scripts/study2_stabilization.py`", checklist)
 
 

@@ -6,7 +6,7 @@ This experiment compares hard-label training with knowledge distillation (KD) fr
 
 | Path | Contents |
 | --- | --- |
-| `notebooks/COMP4132.ipynb` | End-to-end teacher preparation, student experiments, diagnostic, evaluation and export |
+| `notebooks/COMP4132.ipynb` | End-to-end teacher preparation, student experiments, diagnostic, evaluation and export (saved with full RTX 4070 execution outputs) |
 | `scripts/study2_stabilization.py` | V1 frozen-weight BN and signal diagnostics and Study 2 five-seed confirmatory stabilization pipeline |
 | `requirement.txt` | Pinned Python dependencies and wheel setup notes |
 | `reports/` | Machine-readable experiment summary and rendered report tables |
@@ -210,7 +210,7 @@ Accuracy is shown in percent. Paired KD gain is KD minus Hard for the same CNN a
 
 V1 test results motivated the frozen Study 2 stabilization protocol; teacher hyperparameters (`ResNet: T=2, alpha=0.25`; `CLIP: T=4, alpha=0.25`) were not re-tuned, V1 artifacts remain untouched, and Study 2 was evaluated on the official 10,000-image test set in a single confirmatory pass.
 
-Study 2 uses `CosineAnnealingLR(T_max=20, eta_min=1e-5)` and `drop_last=True` for 5 paired seeds (0, 1, 2, 3, 4). Each epoch processes 78 ? 128 = 9,984 images for 1,560 updates over 20 epochs. The targeted Skip ablation `skip_zero_init` initializes `block.4.weight` to zero with 0 extra parameters and 0 extra MACs.
+Study 2 uses `CosineAnnealingLR(T_max=20, eta_min=1e-5)` and `drop_last=True` for 5 paired seeds (0, 1, 2, 3, 4). Each epoch processes 78 × 128 = 9,984 images for 1,560 updates over 20 epochs. The targeted Skip ablation `skip_zero_init` initializes `block.4.weight` to zero with 0 extra parameters and 0 extra MACs.
 
 - Study 2 Protocol SHA-256 `cb58709953b6b2ce96ce4d76ee88611faaa5ba89c1fa7b0c8725df563e3433b9`
 - V1 Diagnostics SHA-256 `2f1bfef0f513ceb1e519d9c824fc8880360a4111ff488c5d5b627b58004ed5ee`
@@ -228,7 +228,7 @@ Use `--device cpu` as a fallback. Stage checkpoints are cached outside the repos
 
 ### V1 vs Study 2 official test comparison
 
-Epoch 20 results show mean ? sample SD [95% t-CI] for V1 (n=3, df=2) and Study 2 (n=5, df=4). KD gains compare each teacher with Hard within seed. Interactions subtract the paired Plain gain.
+Epoch 20 results show mean ± sample SD [95% t-CI] for V1 (n=3, df=2) and Study 2 (n=5, df=4). KD gains compare each teacher with Hard within seed. Interactions subtract the paired Plain gain.
 
 ### Test accuracy (%)
 
@@ -264,21 +264,21 @@ Epoch 20 results show mean ? sample SD [95% t-CI] for V1 (n=3, df=2) and Study 2
 | Zero-init | ResNet | — | -0.29 ± 0.22 [-0.56, -0.02] |
 | Zero-init | CLIP | — | -0.10 ± 0.38 [-0.57, 0.37] |
 
-V1 SDs are uncertain with n=3, so SD ratios are descriptive. Both Study 2 Skip ? Plain 95% CIs exclude interactions outside ?0.75 pp. Only supervised ResNet-18 yields a reliable positive gain on Plain CNN (+0.46 pp [0.20, 0.73]). The Zero-init interactions are exploratory.
+V1 SDs are uncertain with n=3, so SD ratios are descriptive. Both Study 2 Skip − Plain 95% CIs bound plausible interactions within ±0.75 pp. Across unadjusted single-arm contrasts, only supervised ResNet-18 yields a nominally significant positive gain on Plain CNN (+0.46 pp [0.20, 0.73]). The Zero-init interactions are exploratory.
 
 ### Causal diagnostics
 
-**V1 frozen-weight BN recalibration** used 5,000 validation images and zero weight updates. Plain Hard improved from 66.39 ? 4.32% to 69.38 ? 1.37% (seed 0 +7.18 pp). Skip Hard improved from 63.55 ? 1.57% to 68.41 ? 0.61%. Interaction SD fell from 8.57 to 1.51 pp for ResNet and from 7.08 to 0.77 pp for CLIP. These results implicate BN running-stat drift as the dominant driver of V1 instability. Cosine annealing plausibly accounts for the remaining stabilization in Study 2.
+**V1 frozen-weight BN recalibration** used 5,000 validation images and zero weight updates. Plain Hard improved from 66.39 ± 4.32% to 69.38 ± 1.37% (seed 0 +7.18 pp). Skip Hard improved from 63.55 ± 1.57% to 68.41 ± 0.61%. Interaction SD fell from 8.57 to 1.51 pp for ResNet and from 7.08 to 0.77 pp for CLIP. These results implicate BN running-stat drift as the dominant driver of V1 instability. Cosine annealing plausibly accounts for the remaining stabilization in Study 2.
 
-**Study 2 branch signals and final residual BN |?|** cover 15 runs per architecture. Signal ranges span supervision means. The final `block.4.weight` columns show mean absolute scale ? sample SD and signed mean.
+**Study 2 branch signals and final residual BN |γ|** cover 15 runs per architecture. Signal ranges span supervision means. The final `block.4.weight` columns show mean absolute scale ± sample SD and signed mean.
 
-| Architecture | RMS ratio | ReLU zeros | Final \|?\| | Signed mean |
+| Architecture | RMS ratio | ReLU zeros | Final \|γ\| | Signed mean |
 | --- | --- | --- | --- | --- |
-| Plain | 1.030?1.036 (Hard 1.036) | 51.8?52.6% | 0.995 ? 0.002 | +0.995 |
-| Skip | 1.202?1.208 | 34.0?34.6% | 1.075 ? 0.004 | +1.075 |
-| Zero-init Skip | 0.350?0.353 | 15.5?16.4% | 0.287 ? 0.006 | -0.017 |
+| Plain | 1.030–1.036 (Hard 1.036) | 51.8–52.6% | 0.995 ± 0.002 | +0.995 |
+| Skip | 1.202–1.208 | 34.0–34.6% | 1.075 ± 0.004 | +1.075 |
+| Zero-init Skip | 0.350–0.353 | 15.5–16.4% | 0.287 ± 0.006 | -0.017 |
 
-Zero-init lowered Hard test accuracy to 67.11%, leaving the signal-mismatch hypothesis unsupported. The small final |?| (0.287), low RMS ratio (0.35) and low Hard ReLU zeros (15.5%) are *consistent with* suppressed residual-branch growth over 1,560 AdamW updates. Teacher?student agreement in the report tables is confounded with student accuracy.
+Zero-init lowered Hard test accuracy to 67.11%, leaving the signal-mismatch hypothesis unsupported. The small final |γ| (0.287), low RMS ratio (0.35) and low Hard ReLU zeros (15.5%) are *consistent with* suppressed residual-branch growth over 1,560 AdamW updates. Teacher–student agreement in the report tables is confounded with student accuracy.
 
 ### Study 2 outputs
 
@@ -291,7 +291,7 @@ Zero-init lowered Hard test accuracy to 67.11%, leaving the signal-mismatch hypo
 
 ## Reproducing one main comparison on CPU
 
-CPU and GPU floating-point runs can differ bit-for-bit, so expect validation accuracies within ?1.0 pp of the recorded GPU/CPU reference and require exact matches for `updates == 1580`, `initial_state_sha256` and `consumed_image_order_sha256`.
+CPU and GPU floating-point runs can differ bit-for-bit, so expect single-run validation accuracies within ±1.0 pp of the recorded GPU/CPU reference and require exact matches for `updates == 1580`, `initial_state_sha256` and `consumed_image_order_sha256`. This ±1.0 pp tolerance is a cross-hardware single-seed replay check (verifying deterministic setup and cached-logit alignment on one unstabilized V1 pair), distinct from the tighter ±0.44 pp official Study 2 confidence intervals, which are paired within the same GPU across five stabilized seeds.
 
 A teammate who did not set up the GPU run can independently replay **Plain CNN, Seed 0**, comparing Hard only with Hard + CLIP KD (`T=4`, `alpha=0.25`) on common validation.
 
