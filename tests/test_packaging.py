@@ -7,22 +7,14 @@ import zipfile
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
-DRAFT = ROOT / "reports/group_report_draft.md"
+REPORT_PDF = ROOT / "reports/COMP4132_Group_Report.pdf"
 LOCAL = (ROOT / "scripts/package_submission.py").is_file()
 if LOCAL:
     sys.path.insert(0, str(ROOT / "scripts"))
     from package_submission import build_submission, validate_archive_members
-    from build_report_pdf import render_markdown_to_html
 else:
     # The submission includes only the experiment script. Exercise the
-    # synthetic fixture and inspect the extracted files independently.
-    def render_markdown_to_html(md_text, base_dir):
-        header, _, row = md_text.splitlines()
-        def cells(line, tag):
-            return "".join(f"<{tag}>{cell.strip()}</{tag}>" for cell in line.strip("|").split("|"))
-        row = row.replace(r"$\alpha$", "α").replace(r"$\gamma$", "γ")
-        return f"<table><thead>{cells(header, 'th')}</thead><tbody>{cells(row, 'td')}</tbody></table>"
-
+    # archive checks independently against the extracted files.
     def validate_archive_members(members):
         forbidden = r"cifar-10|\.pt|\.pth|\.ckpt|\.safetensors|_logits\.np[yz]|\.cache|__pycache__|\.ipynb_checkpoints|\.git/|12\.11\.md|12\.25\.md|comp4132_coursework\.pdf|presentation_plan_8slides\.md|individual_report_fact_pack\.md|group_report_draft\.md|\.html|\.pptx"
         for name in members:
@@ -37,16 +29,11 @@ else:
 
 
 class PackagingTests(unittest.TestCase):
-    def test_render(self):
-        sample = "| A | B |\n|---|---|\n| $\\alpha$ | $\\gamma$ |"
-        source = DRAFT.read_text(encoding="utf-8-sig") if DRAFT.exists() else sample
-        html = render_markdown_to_html(source, DRAFT.parent)
-        for token in (r"\mathrm", r"\mathcal", r"\Delta", r"\alpha", r"\gamma", r"\text{", r"\left", r"\right"):
-            self.assertNotIn(token, html)
-        for token in ("<thead>", "<tbody>", "α", "γ"):
-            self.assertIn(token, html)
-        if DRAFT.exists():
-            self.assertIn("data:image/png;base64,", html)
+    def test_final_report_pdf_present_and_valid(self):
+        self.assertTrue(REPORT_PDF.is_file(), "Missing reports/COMP4132_Group_Report.pdf")
+        raw = REPORT_PDF.read_bytes()
+        self.assertTrue(raw.startswith(b"%PDF-"), "Group report is not a valid PDF file")
+        self.assertGreater(len(raw), 100_000, "Group report PDF appears unexpectedly small")
 
     def test_blocklist(self):
         validate_archive_members(["Group/README.md", "Group/figures/chart.png"])
@@ -63,7 +50,8 @@ class PackagingTests(unittest.TestCase):
                 members = archive.namelist()
                 validate_archive_members(members)
                 for path in ("notebooks/COMP4132.ipynb", "scripts/study2_stabilization.py",
-                             "README.md", "requirement.txt", "tests/test_packaging.py"):
+                             "README.md", "requirement.txt", "reports/COMP4132_Group_Report.pdf",
+                             "tests/test_packaging.py"):
                     self.assertIn("Group/" + path, members)
                 self.assertTrue(any(name.startswith("Group/figures/") for name in members))
                 for name in ("12.11.md", "COMP4132_Coursework.pdf"):
