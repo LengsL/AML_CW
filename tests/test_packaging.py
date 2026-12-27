@@ -13,10 +13,8 @@ if LOCAL:
     sys.path.insert(0, str(ROOT / "scripts"))
     from package_submission import build_submission, validate_archive_members
 else:
-    # The submission includes only the experiment script. Exercise the
-    # archive checks independently against the extracted files.
     def validate_archive_members(members):
-        forbidden = r"cifar-10|\.pt|\.pth|\.ckpt|\.safetensors|_logits\.np[yz]|\.cache|__pycache__|\.ipynb_checkpoints|\.git/|12\.11\.md|12\.25\.md|comp4132_coursework\.pdf|presentation_plan_8slides\.md|individual_report_fact_pack\.md|group_report_draft\.md|\.html|\.pptx"
+        forbidden = r"cifar-10|\.pt|\.pth|\.ckpt|\.safetensors|_logits\.np[yz]|\.cache|__pycache__|\.ipynb_checkpoints|\.git/|12\.11\.md|12\.25\.md|comp4132_coursework\.pdf|issuesheet|presentation_plan_8slides\.md|individual_report_fact_pack\.md|group_report_draft\.md|\.html|\.pptx"
         for name in members:
             if re.search(forbidden, name, re.I):
                 raise ValueError(name)
@@ -36,9 +34,10 @@ class PackagingTests(unittest.TestCase):
         self.assertGreater(len(raw), 100_000, "Group report PDF appears unexpectedly small")
 
     def test_blocklist(self):
-        validate_archive_members(["Group/README.md", "Group/figures/chart.png"])
+        validate_archive_members(["Group/README.md", "Group/notebooks/COMP4132.ipynb"])
         for path in ("x.pt", "x.pth", "cifar-10-python.tar.gz", "12.11.md",
-                     "COMP4132_Coursework.pdf", "__pycache__/x.pyc", ".git/HEAD"):
+                     "COMP4132_Coursework.pdf", "COMP4132 IssueSheet.pdf",
+                     "__pycache__/x.pyc", ".git/HEAD"):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 validate_archive_members(["Group/" + path])
 
@@ -49,10 +48,13 @@ class PackagingTests(unittest.TestCase):
             with zipfile.ZipFile(out) as archive:
                 members = archive.namelist()
                 validate_archive_members(members)
-                for path in ("notebooks/COMP4132.ipynb", "scripts/study2_stabilization.py",
-                             "README.md", "requirement.txt", "reports/COMP4132_Group_Report.pdf",
-                             "tests/test_packaging.py"):
+                for path in ("notebooks/COMP4132.ipynb",
+                             "scripts/study2_stabilization.py",
+                             "verification/COMP4132_CPU_replay_executed.ipynb",
+                             "README.md", "requirement.txt",
+                             "reports/experiment_summary.json",
+                             "reports/report_tables.md"):
                     self.assertIn("Group/" + path, members)
-                self.assertTrue(any(name.startswith("Group/figures/") for name in members))
-                for name in ("12.11.md", "COMP4132_Coursework.pdf"):
-                    self.assertNotIn("Group/" + name, members)
+                for excluded in ("tests/test_packaging.py", "reports/study2_summary.json",
+                                 "12.11.md", "COMP4132_Coursework.pdf"):
+                    self.assertNotIn("Group/" + excluded, members)
