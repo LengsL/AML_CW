@@ -12,6 +12,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 FILES = """.gitignore
 notebooks/COMP4132.ipynb
+verification/COMP4132_CPU_replay_executed.ipynb
 scripts/study2_stabilization.py
 README.md
 requirement.txt
