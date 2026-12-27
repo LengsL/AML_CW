@@ -331,7 +331,7 @@ A teammate who did not configure the GPU run independently followed the validati
 
 **Teammate verification sign-off**
 
-- [x] Yang Zihang (20905819), 2026-12-26
+- [x] Zihang Yang (20905819), 2026-12-26
 - [x] AMD Ryzen 7 5800H (8 cores / 16 threads), `AML_NUM_THREADS=4`, Windows 11, 16 GB RAM; Python 3.11.18, `torch 2.14.1+cpu`, `torchvision 0.29.1+cpu` (CPU-only)
 - [x] Hard **63.10%**, CLIP **68.28%**; paired gain **+5.18 pp** (5,000-image common validation; teacher targets rebuilt on CPU; within ±1.0 pp of the 62.22% / 68.14% CPU reference)
 - [x] Both runs: **1,580 updates**; initialization SHA-256 `bcbef82b08841d4a44a7a3860618a9cf63bb9315149744f49a2de39666beb93d` and consumed minibatch-order SHA-256 `cb947f2d4b9ecb4f9d2a62d9cf520d6013166c11fcddf14c959cf973c41f01d8` match identically across the pair and against the recorded main runs
